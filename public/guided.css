@@ -379,3 +379,113 @@ select {
   gap: 16px;
   flex-wrap: wrap;
 }
+button.primary {
+  background: var(--blue);
+  color: white;
+  font-weight: 600;
+  border-color: var(--blue);
+}
+button.primary:enabled:hover {
+  background: #174fae;
+  color: white;
+}
+#marker-status {
+  color: #174fae;
+  margin-top: 14px;
+}
+.table-wrap {
+  overflow: auto;
+}
+#marker-list button,
+.suggestion,
+.inspect {
+  color: #174fae;
+  border: 0;
+  padding: 4px 0;
+  font-weight: 600;
+}
+#annotation input[type="checkbox"] {
+  width: 17px;
+  height: 17px;
+  margin: auto;
+}
+#annotation input:not([type="checkbox"]) {
+  min-width: 138px;
+}
+.support {
+  font-size: 11px;
+  color: #555c66;
+  max-width: 290px;
+}
+.hints {
+  max-width: 200px;
+  overflow-wrap: anywhere;
+}
+#annotation .inspect {
+  min-width: 38px;
+}
+#annotation .choices {
+  margin-top: 18px;
+}
+#marker-list td:not(:first-child) {
+  font-variant-numeric: tabular-nums;
+}
+#annotation th:last-child {
+  white-space: nowrap;
+}
+@media (max-width: 760px) {
+  nav {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  nav button {
+    flex-direction: row;
+    text-align: left;
+  }
+  nav span {
+    flex-shrink: 0;
+    text-align: center;
+  }
+  #annotation thead {
+    display: none;
+  }
+  #annotation,
+  #marker-list {
+    min-width: 0;
+  }
+  #annotation tr {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    border-top: 1px solid var(--line);
+    padding: 8px 0;
+  }
+  #annotation td {
+    border: 0;
+    padding: 4px;
+  }
+  #annotation td:nth-child(1) button:before {
+    content: "Cluster ";
+  }
+  #annotation td:nth-child(2):after {
+    content: " cells";
+  }
+  #annotation td:nth-child(3),
+  #annotation td:nth-child(4) {
+    grid-column: 1/-1;
+    max-width: none;
+  }
+  #annotation td:last-child {
+    grid-column: 3;
+    grid-row: 1;
+    display: flex;
+    gap: 5px;
+  }
+  #annotation td:last-child:before {
+    content: "Leave out";
+  }
+  #annotation table,
+  #annotation tbody {
+    display: block;
+  }
+}

@@ -1,7 +1,27 @@
+import { createDownstream } from "./downstream.js";
+let downstream,
+  annotations,
+  byType = false;
+function invalidate() {
+  downstream?.dispose();
+  downstream = annotations = null;
+  byType = false;
+}
+function returnToMap() {
+  step = 2;
+  selected = null;
+  render();
+  $("nav").scrollIntoView({ block: "start" });
+}
 const $ = (s) => document.querySelector(s);
 const fmt = (n) => n.toLocaleString("en-US");
 const stages = ["qc", "pca", "cluster"];
-const titles = ["Quality control", "Normalization & PCA", "Clustering & UMAP"];
+const titles = [
+  "Quality control",
+  "Normalization & PCA",
+  "Clustering & UMAP",
+  "Markers & labels",
+];
 const labels = ["Apply QC", "Run normalization & PCA", "Run clustering & UMAP"];
 const fields = [
   [
@@ -156,6 +176,37 @@ function field([k, label, , min, max, inc]) {
 function render() {
   message("");
   stats();
+  if (step === 3) {
+    out.querySelectorAll(".js-plotly-plot").forEach((el) => Plotly.purge(el));
+    if (!downstream) {
+      const cells = retained();
+      const run = results[2];
+      const indices = new Set(cells);
+      downstream = createDownstream({
+        run,
+        columns: qc.flatMap((c, i) => (indices.has(c) ? [i] : [])),
+        barcodes: cells.map((c) => c._row),
+        scale: p.scale,
+        colors,
+        showGene(name, values) {
+          run.expression[name] = values;
+          gene = name;
+          returnToMap();
+        },
+        showLabels(names) {
+          annotations = names;
+          byType = true;
+          gene = "";
+          returnToMap();
+          message(
+            "Labels applied. Switch between cell types and cluster numbers above the UMAP.",
+          );
+        },
+      });
+    }
+    downstream.mount(form, out);
+    return;
+  }
   const hint = [
     "Set thresholds using the input QC distributions.",
     "Log-normalize counts, select variable genes, scale and compute principal components.",
@@ -177,10 +228,12 @@ function render() {
       ? labels[step]
       : ["Apply QC", "View PCA", "View clustering & UMAP"][step]) +
     "</button>" +
-    (results[step] && step < 2
-      ? '<button type="button" id="next">Continue to ' +
-        (step ? "clustering" : "PCA") +
-        " →</button>"
+    (results[step] && step < 3
+      ? step === 2
+        ? '<button type="button" id="next" class="primary">Find markers & annotate →</button>'
+        : '<button type="button" id="next">Continue to ' +
+          (step ? "clustering" : "PCA") +
+          " →</button>"
       : "") +
     (step === 0
       ? "<p>Filters apply to the original counts on every run.</p>"
@@ -193,7 +246,8 @@ function render() {
   plot();
 }
 form.oninput = (e) => {
-  if (!e.target.name) return;
+  if (step === 3 || !e.target.name) return;
+  invalidate();
   p[e.target.name] = Number(e.target.value);
   if (p.dims > p.pcs) p.dims = p.pcs;
   results.splice(step);
@@ -385,19 +439,36 @@ function plot() {
       '<div class="empty">Complete clustering to explore cell populations.</div>';
     return;
   }
-  const ids = [...new Set(r.ids)].sort((a, b) => a - b);
+  const categories = byType
+    ? r.ids.map((id) => annotations.get(id) ?? null)
+    : r.ids;
+  const ids = [...new Set(categories)];
+  if (!byType) ids.sort((a, b) => a - b);
+  const groupTitle = (id) => (byType ? (id ?? "Unassigned") : "Cluster " + id);
+  const color = (j) =>
+    ids[j] === null ? "#aab0bb" : colors[j % colors.length];
   const groups = ids.map((id) =>
-    r.ids.flatMap((x, i) => (x === id ? [i] : [])),
+    categories.flatMap((x, i) => (x === id ? [i] : [])),
   );
   card(
     gene ? gene + " expression" : "UMAP",
     fmt(r.cells) +
       " cells · " +
       ids.length +
-      " clusters · Resolution " +
+      (byType ? " groups · Resolution " : " clusters · Resolution ") +
       p.resolution,
   );
-  const names = ["Clusters", ...Object.keys(r.expression)];
+  if (annotations)
+    $(".heading").append(
+      toggle(["Clusters", "Cell types"], +byType, (i) => {
+        byType = !!i;
+        selected = null;
+      }),
+    );
+  const names = [
+    byType ? "Cell types" : "Clusters",
+    ...Object.keys(r.expression),
+  ];
   form.querySelector(".genes")?.remove();
   const controls = document.createElement("div");
   controls.className = "genes";
@@ -417,15 +488,13 @@ function plot() {
   const traces = groups.map((ix, j) => ({
     type: "scatter",
     mode: "markers",
-    name: "Cluster " + ids[j],
+    name: groupTitle(ids[j]),
     x: ix.map((i) => r.xy[i][0]),
     y: ix.map((i) => r.xy[i][1]),
     marker: {
       size: 6,
       opacity: selected === null || selected === j ? 0.85 : 0.09,
-      color: gene
-        ? ix.map((i) => r.expression[gene][i])
-        : colors[j % colors.length],
+      color: gene ? ix.map((i) => r.expression[gene][i]) : color(j),
       coloraxis: gene ? "coloraxis" : undefined,
     },
   }));
@@ -446,7 +515,7 @@ function plot() {
     430,
   );
   const legend = toggle(
-    ids.map((id, j) => "Cluster " + id + " · " + groups[j].length),
+    ids.map((id, j) => groupTitle(id) + " · " + groups[j].length),
     selected,
     (j) => (selected = selected === j ? null : j),
     "choices",
@@ -454,7 +523,7 @@ function plot() {
   Array.from(legend.children).forEach((b, j) =>
     b.insertAdjacentHTML(
       "afterbegin",
-      '<i style="background:' + colors[j % colors.length] + '"></i>',
+      '<i style="background:' + color(j) + '"></i>',
     ),
   );
   $("article").append(legend);
@@ -464,12 +533,15 @@ function plot() {
       "beforeend",
       "<article><h2>" +
         gene +
-        " by cluster</h2><table><tr><th>Cluster</th><th>Detected</th><th>Mean log-normalized expression</th></tr>" +
+        (byType ? " by cell type" : " by cluster") +
+        "</h2><table><tr><th>Group</th><th>Detected</th><th>Mean log-normalized expression</th></tr>" +
         groups
           .map(
             (ix, j) =>
               "<tr><td>" +
-              ids[j] +
+              groupTitle(ids[j])
+                .replaceAll("&", "&amp;")
+                .replaceAll("<", "&lt;") +
               "</td><td>" +
               ((100 * ix.filter((i) => v[i] > 0).length) / ix.length).toFixed(
                 1,
@@ -485,6 +557,10 @@ function plot() {
 }
 form.onsubmit = async (e) => {
   e.preventDefault();
+  if (step === 3) {
+    $("#filter")?.click();
+    return;
+  }
   if (busy) return;
   busy = true;
   $("nav").inert = true;
@@ -544,6 +620,7 @@ form.onsubmit = async (e) => {
             ? { sd: data.sd, loadings: data.loadings, cells: data.cells }
             : data;
     }
+    invalidate();
     results.splice(step, 3, result);
     gene = "";
     selected = null;

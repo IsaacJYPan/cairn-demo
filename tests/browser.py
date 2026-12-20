@@ -33,6 +33,21 @@ with sync_playwright() as pw:
     assert "2,638" in page.locator("#stats").inner_text()
     page.get_by_text("MS4A1", exact=True).click()
     assert page.locator("table tr").count() > 1
+    page.click("#next")
+    page.wait_for_selector("#apply")
+    marker=page.locator("#marker-list tbody button").first
+    marker_name=marker.inner_text()
+    marker.click()
+    page.wait_for_selector(".genes")
+    assert marker_name in page.inner_text(".heading")
+    page.click("#next")
+    page.get_by_label("Label for cluster 0",exact=True).fill("Review group")
+    page.click("#apply")
+    assert "Review group" in page.inner_text("#output")
+    page.click("#next")
+    with page.expect_download() as download:
+        page.click("#download")
+    assert len(download.value.path().read_text().splitlines()) == 2639
     page.click("#reset")
     page.wait_for_selector(".preview")
     page.set_viewport_size({"width": 375, "height": 810})

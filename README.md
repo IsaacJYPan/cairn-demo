@@ -11,6 +11,15 @@ Explore 2,700 human peripheral blood mononuclear cells with scran.js or Seurat. 
 1. **Quality control** — Compare the distributions and scatter plot. At the default 5% mitochondrial cutoff, 2,638 cells pass all filters. Try 3% and inspect the new count.
 2. **Normalization and PCA** — Check where the standard deviations begin to flatten on the elbow plot. Review the genes with large positive and negative loadings.
 3. **Clustering and UMAP** — Switch resolutions, select a cluster and compare MS4A1 with CD79A and CD3D. The table shows the fraction of cells expressing a gene and the mean log-normalized value, including zeros.
+4. **Markers & labels** — Choose **Find markers & annotate** after clustering. Inspect positive markers for each cluster and click a gene to see it on the UMAP. Review suggested cell types, type your own labels or leave uncertain clusters out. Apply labels to group cells by type, then switch back to the original cluster numbers. Export the marker table or one label per cell as CSV. Recomputing an upstream step clears dependent labels.
+
+[Explore markers on the live site](https://cairn-demo-t74o.onrender.com/)
+
+![Cairn marker discovery and manual annotation](markers.png)
+
+All three modes use the same [browser marker analysis](public/markers.mjs) on the current QC-passing cells and cluster assignments. A background worker compares each cluster with all other cells using a two-sided Wilcoxon rank-sum normal approximation with tie and continuity corrections. It applies Bonferroni correction across 13,714 genes per comparison. Groups need at least three cells on each side. Filters show positive markers with adjusted P ≤ 0.05, initially detected in at least 25% of the cluster with average log₂ fold change ≥ 0.25. The fold change uses linear normalized counts with one pseudocount per group. Results are exploratory because the same data defined the clusters.
+
+Cell type suggestions use a small PBMC marker panel with at least two enriched genes, a check for conflicting signatures and a CD3D check for NK versus cytotoxic T cells. Suggestions are provisional. The demo stores applied labels in memory and preserves the original cluster IDs. It does not provide reference-based annotation or project persistence.
 
 The [reference explorer](public/reference.html) adds differential-expression tables, 99 genes and CSV exports for a separate, fixed analysis. These markers describe the reference clusters only. One donor cannot establish differences across donors.
 
