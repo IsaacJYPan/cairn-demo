@@ -1,5 +1,7 @@
 # Cairn · PBMC3k analysis
 
+[**Launch interactive demo**](https://cairn-demo-t74o.onrender.com/) · [Seurat in R](https://cairn-demo-t74o.onrender.com/?compute=browser) · [Reference markers](https://cairn-demo-t74o.onrender.com/reference.html)
+
 Explore 2,700 human peripheral blood mononuclear cells with scran.js or Seurat. This standalone portfolio demo follows Cairn’s guided analysis interface, from quality control to gene expression.
 
 ![Cairn clustering and UMAP](embedding.png)

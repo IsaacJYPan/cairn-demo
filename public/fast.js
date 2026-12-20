@@ -23,7 +23,9 @@ function init() {
   if (!crossOriginIsolated)
     throw Error("This browser requires an isolated page");
   worker = new Worker("/worker.js", { type: "module" });
+  const owner = worker;
   worker.onmessage = ({ data }) => {
+    if (owner !== worker) return;
     if (data.progress) {
       progress(data.progress);
       return;
@@ -34,6 +36,7 @@ function init() {
     else current.resolve(data.result);
   };
   worker.onerror = () => {
+    if (owner !== worker) return;
     pending?.reject(Error("Unable to load computation worker"));
     stop();
   };
@@ -41,68 +44,47 @@ function init() {
   worker.ready = job("init");
   return worker.ready;
 }
-export function prepare() {
-  try {
-    init().catch(stop);
-  } catch {
-    stop();
-  }
-}
-function cached(stage, key, create) {
-  const previous = stage === "pca" ? lastPca : lastMap;
-  if (previous?.key === key) return previous.task;
-  if (previous?.running) stop();
-  const next = { key, running: true };
-  next.task = create().finally(() => {
-    next.running = false;
-  });
-  if (stage === "pca") lastPca = next;
-  else lastMap = next;
-  return next.task;
-}
-function compute(stage, p) {
-  const { dims, neighbors, distance, resolution, ...base } = p;
-  const key = JSON.stringify(base);
-  if (lastMap?.running && lastMap.base !== key) stop();
-  // Reuse an in-flight embedding for a resolution-only change.
-  if (
-    stage === "cluster" &&
-    lastMap?.running &&
-    lastMap.key !== JSON.stringify(p)
-  ) {
-    const previous = JSON.parse(lastMap.key);
-    if (
-      previous.dims === dims &&
-      previous.neighbors === neighbors &&
-      previous.distance === distance
-    ) {
-      return lastMap.task.then(() => compute(stage, p));
-    }
-    stop();
-  }
-  const pcs = cached("pca", key, async () => {
+// Only the latest queued request matters. Let an active job finish so settings
+// changed during startup cannot cancel the shared WebAssembly download.
+let queue = Promise.resolve();
+let generation = 0;
+function schedule(stage, p) {
+  const id = ++generation;
+  const task = queue.then(async () => {
     await init();
-    return job("pca", p);
+    if (id !== generation) return;
+    if (stage === "init") return;
+    const { dims, neighbors, distance, resolution, ...base } = p;
+    const key = JSON.stringify(base);
+    if (lastPca?.key !== key) {
+      lastMap = null;
+      lastPca = null;
+      const result = await job("pca", p);
+      lastPca = { key, result };
+    }
+    if (stage === "pca") return lastPca.result;
+    if (id !== generation) return;
+    const mapKey = JSON.stringify(p);
+    if (lastMap?.key !== mapKey) {
+      const result = await job("cluster", p);
+      lastMap = { key: mapKey, result };
+    }
+    return lastMap.result;
   });
-  if (stage === "pca") return pcs;
-  const map = cached("cluster", JSON.stringify(p), async () => {
-    await pcs;
-    return job("cluster", p);
-  });
-  lastMap.base = key;
-  return map;
+  queue = task.catch(() => stop());
+  return task;
+}
+export function prepare() {
+  schedule("init", {});
 }
 export function anticipate(stage, p) {
-  compute(stage, { ...p }).catch(() => {});
+  schedule(stage, { ...p });
 }
 export async function run(stage, p, notify) {
   report = notify;
   if (phase) notify(phase);
   try {
-    return await compute(stage, { ...p });
-  } catch (error) {
-    stop();
-    throw error;
+    return await schedule(stage, { ...p });
   } finally {
     report = () => {};
   }
