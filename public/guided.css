@@ -118,8 +118,7 @@ button[aria-pressed="true"] {
   color: #3d434b;
   background: #e7ecf5;
 }
-#stats,
-.plots {
+#stats {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 14px;
@@ -254,11 +253,7 @@ i {
   border-radius: 50%;
   margin-right: 6px;
 }
-.plots {
-  text-align: center;
-  margin-top: 14px;
-}
-.plots > div,
+
 #output,
 article {
   min-width: 0;
@@ -293,9 +288,6 @@ th {
   .heading {
     align-items: start;
     flex-direction: column;
-  }
-  .plots {
-    grid-template-columns: 100%;
   }
 }
 @media (max-width: 760px) {
@@ -488,4 +480,259 @@ button.primary:enabled:hover {
   #annotation tbody {
     display: block;
   }
+}
+
+/* Keep the active plot wide and put the filters above it. */
+body {
+  font-size: 13px;
+}
+main {
+  max-width: 1440px;
+}
+header {
+  height: 56px;
+  padding: 0 24px;
+}
+#stats {
+  gap: 0;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+#stats div {
+  padding: 9px 16px;
+  border: 0;
+  background: transparent;
+}
+#stats div + div {
+  border-left: 1px solid var(--line);
+}
+#stats strong {
+  font-size: 18px;
+  padding: 0;
+}
+#stats,
+.info {
+  margin: 12px 0;
+}
+.workspace {
+  gap: 16px;
+}
+.workspace:has(.preview) {
+  grid-template-columns: 100%;
+}
+form:has(.preview) {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: end;
+}
+form:has(.preview) h2 {
+  grid-column: 1/-1;
+}
+form:has(.preview) p {
+  display: none;
+}
+form:has(.preview) label {
+  width: auto;
+  margin: 0;
+}
+form:has(.preview) button {
+  margin: 0;
+}
+.preview {
+  grid-column: span 2;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  flex-wrap: wrap;
+}
+.preview strong {
+  font-size: 17px;
+}
+form,
+article {
+  padding: 16px 20px;
+  border-radius: 7px;
+}
+.metric-tabs,
+.plot-controls {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.metric-tabs {
+  margin: 14px -20px 0;
+  padding: 6px 14px 0;
+  background: #f3f4f6;
+  border-block: 1px solid var(--line);
+}
+.metric-tabs button {
+  background: transparent;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 4px 4px 0 0;
+}
+.metric-tabs [aria-pressed="true"] {
+  color: #174fae;
+  border-color: var(--blue);
+  background: white;
+  font-weight: 600;
+}
+.plot-controls {
+  margin: 14px 0 4px;
+  gap: 12px;
+  font-size: 12px;
+  align-items: center;
+}
+.plot-controls label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  width: auto;
+  cursor: pointer;
+}
+.plot-controls input {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: var(--blue);
+}
+#charts {
+  min-width: 0;
+}
+@media (min-width: 1100px) {
+  body {
+    padding-left: 230px;
+  }
+  header {
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: 230px;
+    flex-direction: column;
+    align-items: flex-start;
+    height: 92px;
+    padding: 18px 20px;
+    background: #eceef1;
+    border-right: 1px solid var(--line);
+  }
+  nav {
+    position: fixed;
+    left: 0;
+    top: 92px;
+    bottom: 0;
+    width: 230px;
+    margin: 0;
+    padding: 18px 10px;
+    flex-direction: column;
+    align-items: stretch;
+    background: #eceef1;
+    border-right: 1px solid var(--line);
+  }
+  nav::before {
+    content: "Analysis steps";
+    padding: 0 10px 8px;
+    font-weight: 600;
+  }
+  nav button {
+    padding: 10px;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    text-align: left;
+  }
+  nav span {
+    text-align: center;
+    flex-shrink: 0;
+    background: white;
+  }
+  nav [aria-current="step"] {
+    background: #e1eafe;
+    border-color: #b3cbf1;
+  }
+  nav [aria-current="step"] span {
+    color: white;
+    background: var(--blue);
+  }
+  main {
+    padding-top: 20px;
+  }
+}
+@media (max-width: 900px) {
+  form:has(.preview) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #stats div {
+    padding: 8px;
+  }
+  #stats strong {
+    font-size: 15px;
+  }
+  .metric-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .metric-tabs button {
+    padding: 6px;
+  }
+  .intro {
+    flex-wrap: wrap;
+  }
+  nav button {
+    padding: 8px 4px;
+  }
+  .workspace,
+  .workspace > *,
+  #charts {
+    min-width: 0;
+  }
+  article {
+    overflow-x: auto;
+  }
+}
+
+form:has(.preview) button:only-of-type {
+  grid-column: span 2;
+}
+@media (max-width: 600px) {
+  form:has(.preview) button {
+    grid-column: span 2;
+  }
+  .workspace form:has(.preview) {
+    padding: 14px;
+  }
+}
+.page-title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 1.375rem;
+  line-height: 1.875rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: #16191d;
+  overflow-wrap: anywhere;
+}
+form,
+article {
+  border-radius: 4px;
+  box-shadow: none;
+}
+form:has(.preview) {
+  border-left: 4px solid var(--blue);
+}
+.plot-controls select,
+.plot-controls input[type="range"] {
+  width: auto;
+  max-width: 150px;
+  margin: 0;
+}
+.plot-controls input[type="range"] {
+  width: 100px;
+}
+.plot-hint {
+  margin: 4px 0 0;
 }

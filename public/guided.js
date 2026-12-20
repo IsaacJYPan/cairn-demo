@@ -1,3 +1,8 @@
+import { qcPlot, elbowPlot, PLOT_TABS } from "./cairn-plots.js";
+const showPoints = { mt: true, features: true, counts: true };
+const opacity = { mt: 0.65, features: 0.65, counts: 0.65, scatter: 0.65 };
+const axes = ["nCount_RNA", "percent.mt"];
+const webgl = !!document.createElement("canvas").getContext("webgl2");
 import { createDownstream } from "./downstream.js";
 let downstream,
   annotations,
@@ -11,7 +16,7 @@ function returnToMap() {
   step = 2;
   selected = null;
   render();
-  $("nav").scrollIntoView({ block: "start" });
+  $(".workspace").scrollIntoView({ block: "start" });
 }
 const $ = (s) => document.querySelector(s);
 const fmt = (n) => n.toLocaleString("en-US");
@@ -48,7 +53,8 @@ const p = Object.fromEntries(
 );
 const results = [];
 let step = 0,
-  scatter = false,
+  metric = 0,
+  fit = true,
   filtered = false,
   gene = "",
   selected = null,
@@ -261,24 +267,44 @@ form.oninput = (e) => {
   message("Settings changed. Apply this step to update the analysis.");
 };
 function chart(id, traces, layout = {}, height = 340) {
-  const axis = { gridcolor: "#edf0f4", zeroline: false };
+  const axis = {
+    gridcolor: "#e6e9ef",
+    zeroline: false,
+    automargin: true,
+    tickfont: { size: 11 },
+  };
+  if (!webgl)
+    for (const trace of traces)
+      if (trace.type === "scattergl") trace.type = "scatter";
   Plotly.newPlot(
     id,
     traces,
     {
       height,
       margin: { l: 55, t: 18, r: 24, b: 48 },
-      font: { size: 11, color: "#586572" },
+      font: {
+        family: "Public, system-ui, sans-serif",
+        size: 12,
+        color: "#3d434b",
+      },
+      hoverlabel: { bgcolor: "white", font: { color: "#16191d" } },
       showlegend: false,
-      xaxis: axis,
-      yaxis: axis,
       ...layout,
+      xaxis: { ...axis, ...layout.xaxis },
+      yaxis: { ...axis, ...layout.yaxis },
     },
     {
       displaylogo: false,
+      displayModeBar: "hover",
       responsive: true,
       toImageButtonOptions: { scale: 2 },
-      modeBarButtonsToRemove: ["select2d", "lasso2d"],
+      modeBarButtonsToRemove: [
+        "select2d",
+        "lasso2d",
+        "zoomIn2d",
+        "zoomOut2d",
+        "autoScale2d",
+      ],
     },
   );
 }
@@ -319,13 +345,23 @@ function plot() {
     $("button[type=submit]").disabled =
       passed.length < 60 || !form.checkValidity();
     const data = filtered ? passed : qc;
+    const active = PLOT_TABS[metric].id;
+    const view = qcPlot(data, p, active, fit, showPoints, opacity, ...axes);
     card(
-      "QC metrics",
-      fmt(data.length) + " cells · Dashed lines show thresholds",
+      view.title,
+      fmt(data.length) +
+        " cells" +
+        (active === "scatter" ? "" : " · Dashed lines mark filter thresholds"),
     );
-    $(".heading").append(
-      toggle(["Distributions", "Scatter"], +scatter, (i) => (scatter = !!i)),
+    const tabs = toggle(
+      PLOT_TABS.map((t) => t.label),
+      metric,
+      (i) => (metric = i),
+      "metric-tabs",
     );
+    tabs.setAttribute("role", "group");
+    tabs.setAttribute("aria-label", "QC plots");
+    $("#charts").before(tabs);
     if (r)
       $("#charts").before(
         toggle(
@@ -335,67 +371,73 @@ function plot() {
           "choices",
         ),
       );
-    const line = (v, x = false) => ({
-      type: "line",
-      xref: x ? "x" : "paper",
-      yref: x ? "paper" : "y",
-      x0: x ? v : 0,
-      x1: x ? v : 1,
-      y0: x ? 0 : v,
-      y1: x ? 1 : v,
-      line: { dash: "dash", color: "#d77252", width: 1.5 },
-    });
-    if (scatter) {
-      chart(
-        "charts",
-        [
-          {
-            type: "scatter",
-            mode: "markers",
-            x: data.map((c) => c.genes),
-            y: data.map((c) => c.mt),
-            marker: { size: 5, opacity: 0.62, color: "#387b87" },
-          },
-        ],
-        {
-          xaxis: { title: { text: "Detected genes" } },
-          yaxis: { title: { text: "Mitochondrial counts (%)" } },
-          shapes: [line(p.mt), line(p.minGenes, true), line(p.maxGenes, true)],
-        },
-        410,
-      );
+    const controls = document.createElement("div");
+    controls.className = "plot-controls";
+    $("#charts").before(controls);
+    function control(label, el, change) {
+      const wrap = document.createElement("label");
+      wrap.append(label, el);
+      controls.append(wrap);
+      el.setAttribute("aria-label", label);
+      el.onchange = () => {
+        change(el);
+        plot();
+        out
+          .querySelector('[aria-label="' + label + '"]')
+          ?.focus({ preventScroll: true });
+      };
+    }
+    if (active === "scatter") {
+      axes.forEach((value, i) => {
+        const select = document.createElement("select");
+        select.add(new Option("RNA counts", "nCount_RNA"));
+        select.add(new Option("Genes detected", "nFeature_RNA"));
+        select.add(new Option("Mitochondrial RNA", "percent.mt"));
+        select.value = value;
+        control(i ? "Y axis" : "X axis", select, (el) => (axes[i] = el.value));
+      });
     } else {
-      $("#charts").className = "plots";
-      for (const [k, title, limits] of [
-        ["genes", "Genes per cell", [p.minGenes, p.maxGenes]],
-        ["umi", "RNA counts per cell", [p.counts]],
-        ["mt", "Mitochondrial counts (%)", [p.mt]],
+      for (const [label, checked, change] of [
+        ["Fit to 95% + thresholds", fit, (el) => (fit = el.checked)],
+        [
+          "Show cells",
+          showPoints[active],
+          (el) => (showPoints[active] = el.checked),
+        ],
       ]) {
-        const div = document.createElement("div");
-        div.innerHTML = "<b>" + title + '</b><div id="' + k + '"></div>';
-        $("#charts").append(div);
-        chart(
-          k,
-          [
-            {
-              type: "violin",
-              name: title,
-              y: data.map((c) => c[k]),
-              points: false,
-              box: { visible: true },
-              line: { color: "#387b87" },
-              fillcolor: "#b8d9d8",
-              spanmode: "hard",
-            },
-          ],
-          {
-            shapes: limits.map((v) => line(v)),
-            xaxis: { showticklabels: false },
-            margin: { l: 50, r: 16, b: 20, t: 12 },
-          },
+        control(
+          label,
+          Object.assign(document.createElement("input"), {
+            type: "checkbox",
+            checked,
+          }),
+          change,
         );
       }
+      const hidden = view.data[0].y.filter(
+        (v) => v > view.layout.yaxis.range?.[1],
+      ).length;
+      if (hidden) controls.append(fmt(hidden) + " above view");
     }
+    if (active === "scatter" || showPoints[active]) {
+      const range = Object.assign(document.createElement("input"), {
+        type: "range",
+        min: 0.05,
+        max: 1,
+        step: 0.05,
+        value: opacity[active],
+      });
+      control(
+        "Point opacity",
+        range,
+        (el) => (opacity[active] = Number(el.value)),
+      );
+    }
+    chart("charts", view.data, view.layout, 390);
+    const hint = document.createElement("p");
+    hint.className = "plot-hint";
+    hint.textContent = view.hint;
+    $("#charts").after(hint);
     return;
   }
   if (step === 1) {
@@ -408,21 +450,9 @@ function plot() {
         '<div class="empty">Complete normalization and PCA to view the elbow plot.</div>';
       return;
     }
-    chart(
-      "charts",
-      [
-        {
-          x: r.sd.map((_, i) => i + 1),
-          y: r.sd,
-          mode: "lines+markers",
-          line: { color: "#1d5fd1" },
-        },
-      ],
-      {
-        xaxis: { title: { text: "Principal component" } },
-        yaxis: { title: { text: "Standard deviation" } },
-      },
-    );
+    const elbow = elbowPlot(r.sd, p.dims);
+    chart("charts", elbow.data, elbow.layout);
+    $(".heading").firstElementChild.append(" · Dashed line after PC " + p.dims);
     out.insertAdjacentHTML(
       "beforeend",
       "<article><h2>Leading genes by component</h2><table><tr><th>PC</th><th>Positive and negative loadings</th></tr>" +
@@ -485,19 +515,31 @@ function plot() {
     ),
   );
   form.append(controls);
-  const traces = groups.map((ix, j) => ({
-    type: "scatter",
-    mode: "markers",
-    name: groupTitle(ids[j]),
-    x: ix.map((i) => r.xy[i][0]),
-    y: ix.map((i) => r.xy[i][1]),
-    marker: {
-      size: 6,
-      opacity: selected === null || selected === j ? 0.85 : 0.09,
-      color: gene ? ix.map((i) => r.expression[gene][i]) : color(j),
-      coloraxis: gene ? "coloraxis" : undefined,
-    },
-  }));
+  // Draw higher expression last so nearby zeroes do not cover it.
+  const traces = groups.map((indices, j) => {
+    const ix = gene
+      ? [...indices].sort(
+          (a, b) => r.expression[gene][a] - r.expression[gene][b],
+        )
+      : indices;
+    return {
+      type: "scatter",
+      mode: "markers",
+      name: groupTitle(ids[j]),
+      hovertemplate:
+        "%{fullData.name}<br>UMAP 1: %{x:.2f}<br>UMAP 2: %{y:.2f}" +
+        (gene ? "<br>Log RNA: %{marker.color:.3f}" : "") +
+        "<extra></extra>",
+      x: ix.map((i) => r.xy[i][0]),
+      y: ix.map((i) => r.xy[i][1]),
+      marker: {
+        size: 4,
+        opacity: selected === null || selected === j ? 0.85 : 0.09,
+        color: gene ? ix.map((i) => r.expression[gene][i]) : color(j),
+        coloraxis: gene ? "coloraxis" : undefined,
+      },
+    };
+  });
   chart(
     "charts",
     traces,
@@ -509,10 +551,19 @@ function plot() {
           [0, "#e2e5ec"],
           [1, "#5529aa"],
         ],
-        colorbar: { title: { text: "Log RNA" } },
+        cmin: 0,
+        cmax: gene ? Math.max(0.001, ...r.expression[gene]) : 1,
+        colorbar: {
+          thickness: 12,
+          len: 0.8,
+          title: { text: "Log RNA" },
+          ...(out.clientWidth < 500
+            ? { orientation: "h", y: -0.2, yanchor: "top", len: 1 }
+            : {}),
+        },
       },
     },
-    430,
+    Math.min(560, Math.max(360, out.clientWidth * 0.63)),
   );
   const legend = toggle(
     ids.map((id, j) => groupTitle(id) + " · " + groups[j].length),

@@ -16,8 +16,18 @@ with sync_playwright() as pw:
     page.goto(args.url.rstrip("/") + ("/?compute=browser" if args.live else "/"))
     page.wait_for_selector(".preview")
     assert "2,638" in page.locator(".preview").inner_text()
-    page.get_by_text("Scatter", exact=True).click()
-    page.get_by_text("Distributions", exact=True).click()
+    chart = page.locator("#charts")
+    assert chart.evaluate("el => el.data[0].y.length") == 2700
+    page.get_by_label("Fit to 95% + thresholds").click()
+    assert chart.evaluate("el => el._fullLayout.yaxis.range[1] >= Math.max(...el.data[0].y)")
+    page.get_by_label("Show cells").click()
+    assert chart.evaluate("el => el.data.length === 1")
+    for label in ("Detected genes", "RNA counts", "Compare two measures"):
+        page.get_by_role("button", name=label, exact=True).click()
+        assert chart.evaluate("el => el.data[0].y.length") == 2700
+    page.get_by_label("X axis").select_option("nFeature_RNA")
+    assert chart.evaluate("el => el.layout.xaxis.title.text") == "Genes detected"
+    page.get_by_role("button", name="Mitochondrial RNA", exact=True).click()
     for step in range(3):
         page.click("button[type=submit]")
         page.wait_for_function(
