@@ -305,3 +305,12 @@ aside p {
     flex: 1;
   }
 }
+@media (max-width: 440px) {
+  .tag {
+    display: none;
+  }
+}
+td button {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

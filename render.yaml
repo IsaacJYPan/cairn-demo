@@ -1,0 +1,6 @@
+services:
+  - type: web
+    name: cairn-demo
+    runtime: static
+    buildCommand: node --test
+    staticPublishPath: ./public

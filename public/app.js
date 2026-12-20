@@ -223,7 +223,7 @@ function table() {
         td.append(
           feature()
             ? button(groupName(v), () => focusGroup(v))
-            : button(v + " ↗", () => showGene(v)),
+            : button(v, () => showGene(v)),
         );
       else td.textContent = v;
       tr.append(td);
@@ -310,8 +310,18 @@ function draw() {
       const members = points.filter((p) => p.id === id);
       const center = (k) =>
         members.reduce((sum, p) => sum + p[k], 0) / members.length;
-      const x = center("x"),
-        y = center("y");
+      const cx = center("x"),
+        cy = center("y");
+      const offset = members.length < 75 ? (cx < w / 2 ? -25 : 25) : 0;
+      const x = cx + offset,
+        y = cy;
+      if (offset) {
+        ctx.strokeStyle = colors[id];
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(x, y);
+        ctx.stroke();
+      }
       ctx.fillStyle = "#fff";
       ctx.beginPath();
       ctx.arc(x, y, 11, 0, Math.PI * 2);
