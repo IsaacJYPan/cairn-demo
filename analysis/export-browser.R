@@ -1,0 +1,11 @@
+library(Seurat)
+obj <- readRDS("input.rds")
+x <- LayerData(obj, layer = "counts")
+stopifnot(ncol(x) == 2700, max(x@x)<65536, nrow(x)<65536)
+# CSC with uint32 offsets, uint16 indices and counts, all little-endian.
+f <- gzfile("public/counts.bin.gz","wb")
+writeBin(x@p, f, size=4, endian="little")
+writeBin(x@i, f, size=2, endian="little")
+writeBin(as.integer(x@x), f, size=2, endian="little")
+close(f)
+jsonlite::write_json(rownames(x), "public/genes.json")

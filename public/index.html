@@ -47,9 +47,10 @@
         PBMC3k includes 2,700 cells from one healthy donor. Genes detected in
         fewer than three cells were excluded. QC applies strict thresholds to
         the original input. PCA uses scaled variable features. Louvain
-        clustering and UMAP use the selected principal components. Results for
-        saved runs can be cached in PostgreSQL. Browser mode uses webR locally.
-        Reset clears your view.
+        clustering and UMAP use the selected principal components. Fast analysis
+        uses scran.js with a 20-neighbor graph and 200 UMAP epochs. Seurat runs
+        use a different variable gene selection method and graph. Cluster
+        numbers are specific to each run. Reset clears your view.
       </p>
       <a
         href="https://www.10xgenomics.com/datasets/3-k-pbm-cs-from-a-healthy-donor-1-standard-1-1-0"

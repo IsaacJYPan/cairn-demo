@@ -374,3 +374,8 @@ select {
 .workspace[inert] {
   opacity: 0.72;
 }
+.info div {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+}

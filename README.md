@@ -1,6 +1,6 @@
 # Cairn · PBMC3k analysis
 
-Explore 2,700 human peripheral blood mononuclear cells with Seurat. This standalone portfolio demo follows Cairn’s guided analysis interface, from quality control to gene expression.
+Explore 2,700 human peripheral blood mononuclear cells with scran.js or Seurat. This standalone portfolio demo follows Cairn’s guided analysis interface, from quality control to gene expression.
 
 ![Cairn clustering and UMAP](embedding.png)
 
@@ -14,20 +14,19 @@ The [reference explorer](public/reference.html) adds differential-expression tab
 
 ![Cairn quality control](preview.png)
 
-## Two ways to explore
+## How it works
 
-| | Guided demo | Run Seurat in browser |
-|---|---|---|
-| Computation | Nine saved Seurat 5.2.1 runs | R and Seurat in a webR worker |
-| Controls | Three mitochondrial cutoffs and three resolutions | QC, normalization, variable features, PCA, neighbors, resolution and UMAP distance |
-| Startup | Opens with the original QC distributions | Downloads WebAssembly and R packages when you apply QC |
-| Storage | Bundled results, optionally cached in Neon | Analysis objects stay in browser memory until reset or reload |
+**Fast analysis** runs in a Web Worker with scran.js and WebAssembly. All 11 analysis parameters are editable. The worker prepares PCA while you review QC and starts clustering while you inspect the elbow plot. Changing resolution reuses the existing UMAP, so you can compare partitions without moving the points.
 
-Browser mode is experimental. A Chromium test with webR 0.6.1, R 4.6.0 and Seurat 5.6.0 took about three minutes from a cold start through UMAP. The default pipeline retained 2,638 cells and found nine clusters. Use a recent desktop browser, a reliable connection and several minutes for the first run. The package repository at [r-wasm.org](https://repo.r-wasm.org/) must be reachable. Results can differ across Seurat versions and platforms. The server never executes user-supplied R.
+The fast path uses library-size normalization, variance residuals for feature selection, scaled PCA, a 20-neighbor shared nearest-neighbor graph, multilevel clustering and 200 UMAP epochs. Gene expression is displayed on a natural log1p scale.
+
+**Seurat in R** runs the full workflow locally via webR. Seurat uses different feature selection, graph and embedding algorithms. Expect different clusters and coordinates. A cold Chromium run with webR 0.6.1, R 4.6.0 and Seurat 5.6.0 took about three minutes. This mode requires access to the [WebAssembly R package repository](https://repo.r-wasm.org/).
+
+**Saved results** offers nine native Seurat 5.2.1 runs for low-memory devices. It supports three mitochondrial cutoffs and three resolutions.
 
 ## Run locally
 
-Use Node.js 22 or 24. No local R installation or database is required to use either view.
+Use Node.js 22 or 24. No local R installation or database is required to run the demo.
 
 ```sh
 npm ci
@@ -35,12 +34,11 @@ npm test
 npm start
 ```
 
-Open [the guided demo](http://localhost:3000/) or [browser mode](http://localhost:3000/?compute=browser). The Express service serves frontend assets and exposes a read-only endpoint for the nine presets. It accepts no uploads.
-With Playwright for Python and Chromium installed, run `python tests/browser.py` for the guided workflow. Add `--live` to download the R packages and exercise the browser analysis.
+Open [fast analysis](http://localhost:3000/), [Seurat in R](http://localhost:3000/?compute=browser) or [saved results](http://localhost:3000/?compute=saved). With Playwright for Python and Chromium installed, run `python tests/browser.py` for the default workflow or add `--live` to test webR.
 
-## Deploy on Render
+## Hosting
 
-Use **New → Blueprint** with [render.yaml](render.yaml). The Blueprint requests a free Node web service. Free services can sleep when idle. For Neon, supply the pooled connection URL with TLS as the server-only `DATABASE_URL` secret. Use a dedicated database or branch with permission to create the `cairn_presets` table. The cache holds only public Seurat results. Without the secret, or if the database is unavailable, the server reads the bundled files directly. To omit Neon entirely, remove the optional environment variable section before applying the Blueprint.
+[Render Blueprint](render.yaml) builds static files in `dist/`. The local Express server is for development only. The production site needs HTTPS and the cross-origin isolation headers in the Blueprint for the WebAssembly worker. No backend, database, credentials or keep-alive requests are required.
 
 ## Reproduce the data
 
@@ -48,6 +46,7 @@ With Seurat, digest and jsonlite installed in R, run the following from the repo
 
 ```sh
 Rscript analysis/prepare.R
+Rscript analysis/export-browser.R
 Rscript analysis/presets.R
 Rscript analysis/build.R
 npm test

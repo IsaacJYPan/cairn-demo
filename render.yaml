@@ -1,11 +1,13 @@
 services:
   - type: web
     name: cairn-demo
-    runtime: node
-    plan: free
-    buildCommand: npm ci && npm test
-    startCommand: npm start
-    healthCheckPath: /health
-    envVars:
-      - key: DATABASE_URL
-        sync: false
+    runtime: static
+    buildCommand: npm ci --include=dev && npm test && npm run build
+    staticPublishPath: ./dist
+    headers:
+      - path: /*
+        name: Cross-Origin-Opener-Policy
+        value: same-origin
+      - path: /*
+        name: Cross-Origin-Embedder-Policy
+        value: require-corp

@@ -47,7 +47,14 @@ const colors = [
   "#6b8c53",
   "#bc6570",
 ];
-const config = { live: location.search === "?compute=browser" };
+import * as fast from "./fast.js";
+const mode = new URLSearchParams(location.search).get("compute");
+const config = {
+  live: mode !== "saved",
+  fast: mode !== "saved" && mode !== "browser",
+};
+if (config.fast && crossOriginIsolated) fast.prepare();
+
 const input = await fetch("/input.json")
   .then((r) => r.json())
   .catch(() => {
@@ -190,6 +197,7 @@ form.oninput = (e) => {
   p[e.target.name] = Number(e.target.value);
   if (p.dims > p.pcs) p.dims = p.pcs;
   results.splice(step);
+  form.querySelector(".genes")?.remove();
   filtered = false;
   gene = "";
   selected = null;
@@ -247,6 +255,7 @@ function card(title, subtitle) {
 }
 function plot() {
   const r = results[step];
+  if (!r) form.querySelector(".genes")?.remove();
   if (step === 0) {
     const passed = retained();
     $(".preview").innerHTML =
@@ -481,14 +490,16 @@ form.onsubmit = async (e) => {
   $("nav").inert = true;
   $(".workspace").inert = true;
   message(
-    config.live
-      ? "Running Seurat… This may take a few minutes."
-      : "Loading saved Seurat results…",
+    config.fast
+      ? "Computing on your device…"
+      : config.live
+        ? "Running Seurat… This may take a few minutes."
+        : "Loading saved Seurat results…",
   );
   try {
     let result;
     if (config.live) {
-      const { run } = await import("./runtime.js");
+      const { run } = config.fast ? fast : await import("./runtime.js");
       const started = performance.now();
       let phase = "Starting browser analysis…";
       const report = () =>
@@ -500,10 +511,13 @@ form.onsubmit = async (e) => {
         );
       const timer = setInterval(report, 1000);
       try {
-        result = await run(stages[step], p, (text) => {
-          phase = text;
-          report();
-        });
+        result =
+          config.fast && step === 0
+            ? { cells: retained().length }
+            : await run(stages[step], p, (text) => {
+                phase = text;
+                report();
+              });
       } finally {
         clearInterval(timer);
       }
@@ -519,7 +533,7 @@ form.onsubmit = async (e) => {
         throw Error("Incomplete embedding");
     } else {
       const response = await fetch(
-        "/api/preset/" + p.mt + "-" + (step === 2 ? p.resolution : 0.5),
+        "/presets/" + p.mt + "-" + (step === 2 ? p.resolution : 0.5) + ".json",
       );
       if (!response.ok) throw Error("Saved results unavailable. Please retry.");
       const data = await response.json();
@@ -536,6 +550,7 @@ form.onsubmit = async (e) => {
     filtered = step === 0;
     render();
     message(titles[step] + " complete.");
+    if (config.fast && step < 2) fast.anticipate(stages[step + 1], p);
   } catch (err) {
     console.error(err);
     message(
@@ -551,7 +566,41 @@ form.onsubmit = async (e) => {
   }
 };
 $("#reset").onclick = () => location.reload();
-$(".info").innerHTML = config.live
-  ? '<span>Browser mode · Apply QC to download R and Seurat. Allow several minutes and use a desktop browser. Reset stops the analysis.</span><a href="/">Use saved runs</a>'
-  : '<span>Guided demo · Explore saved Seurat results or run the analysis on your own device.</span><a href="?compute=browser">Run Seurat in browser →</a>';
+
+const views = [
+  [
+    "/",
+    "Fast analysis",
+    "Adjust any parameter. Calculations run on this device with scran.js.",
+  ],
+  [
+    "?compute=browser",
+    "Seurat in R",
+    "Full Seurat via webR. Apply QC to download R and packages. Allow several minutes on desktop.",
+  ],
+  [
+    "?compute=saved",
+    "Saved results",
+    "Explore nine saved Seurat runs. Only the mitochondrial cutoff and resolution can change.",
+  ],
+];
+const current = config.fast ? 0 : config.live ? 1 : 2;
+$(".info").innerHTML =
+  "<span><b>" +
+  views[current][1] +
+  "</b> · " +
+  views[current][2] +
+  "</span><div>" +
+  views
+    .map(([url, title], i) =>
+      i === current ? "" : '<a href="' + url + '">' + title + "</a>",
+    )
+    .join("") +
+  "</div>";
 render();
+if (config.fast && !crossOriginIsolated) {
+  message(
+    "Fast analysis needs cross-origin isolation. Open the site directly, or choose Seurat in R or Saved results.",
+    true,
+  );
+}
