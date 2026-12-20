@@ -1,0 +1,307 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #f5f7f6;
+  color: #172f31;
+  font:
+    15px/1.5 system-ui,
+    sans-serif;
+  --green: #09685c;
+  --line: #dfe6e4;
+}
+nav,
+main {
+  width: min(1160px, 93vw);
+  margin: auto;
+}
+header {
+  background: white;
+  border-bottom: 1px solid var(--line);
+}
+nav,
+strong,
+.row,
+.tools,
+.intro,
+#tabs,
+#details {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+nav {
+  height: 70px;
+}
+strong {
+  font-size: 25px;
+  letter-spacing: -1px;
+  color: #093e37;
+  gap: 8px;
+}
+.tag,
+small {
+  font-size: 12px;
+  color: var(--green);
+  font-weight: 650;
+}
+.tag {
+  background: #e2f3ec;
+  padding: 4px 10px;
+  border-radius: 20px;
+}
+small {
+  text-transform: uppercase;
+  letter-spacing: 1.6px;
+}
+nav button,
+#setting,
+form button {
+  margin-left: auto;
+}
+button,
+select,
+a {
+  font: inherit;
+  font-weight: 550;
+  color: var(--green);
+  cursor: pointer;
+  text-decoration: none;
+}
+button,
+select {
+  background: white;
+  border: 1px solid var(--line);
+  padding: 7px 12px;
+  border-radius: 8px;
+  font-size: 14px;
+}
+button:hover,
+button[aria-pressed="true"] {
+  background: #e5f3ee;
+}
+a:hover {
+  text-decoration: underline;
+}
+.intro,
+.row {
+  justify-content: space-between;
+}
+.intro {
+  margin: 34px 0 26px;
+}
+h1 {
+  font:
+    normal clamp(34px, 4vw, 48px)/1.15 Georgia,
+    serif;
+  letter-spacing: -1.5px;
+  margin: 6px 0;
+}
+h2 {
+  font-size: 19px;
+  margin: 0;
+  letter-spacing: -0.5px;
+}
+p,
+#caption,
+footer,
+label,
+#details,
+.stat {
+  color: #54696c;
+  font-size: 14px;
+  margin: 0;
+}
+.stat {
+  white-space: nowrap;
+  text-align: right;
+}
+b {
+  color: #193939;
+}
+.stat b {
+  font-size: 24px;
+  display: block;
+}
+section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 316px;
+  gap: 18px;
+}
+article,
+aside,
+dialog {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 20px;
+  box-shadow: 0 3px 7px #203b3905;
+}
+.tools,
+#details {
+  flex-wrap: wrap;
+}
+#tabs {
+  gap: 2px;
+  background: #f0f4f3;
+  padding: 4px;
+  border-radius: 10px;
+}
+#tabs button {
+  border: none;
+  background: none;
+  color: #526568;
+}
+#tabs [aria-pressed="true"] {
+  background: var(--green);
+  color: white;
+}
+#details:not(:empty) {
+  margin-top: 10px;
+}
+#plot {
+  position: relative;
+}
+canvas {
+  display: block;
+  width: 100%;
+  height: 405px;
+}
+#tip {
+  position: absolute;
+  pointer-events: none;
+  background: #102e33ee;
+  color: white;
+  padding: 9px 12px;
+  font-size: 13px;
+  border-radius: 8px;
+}
+#caption {
+  text-align: center;
+  font-size: 13px;
+}
+#list {
+  margin-top: 14px;
+  max-height: 438px;
+  overflow: auto;
+}
+#list button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  border-color: transparent;
+  padding: 10px;
+  color: inherit;
+}
+#list span {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+  color: #536367;
+}
+i {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+#bottom {
+  margin-top: 18px;
+}
+#note {
+  margin: 6px 0 16px;
+}
+.scroll {
+  overflow: auto;
+}
+table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 14px;
+  white-space: nowrap;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+td,
+th {
+  padding: 9px 14px;
+  border-bottom: 1px solid var(--line);
+}
+th {
+  background: #f4f7f6;
+  color: #516564;
+  font-weight: 550;
+}
+td:first-child,
+th:first-child {
+  text-align: left;
+}
+td button,
+nav button,
+#reset {
+  padding: 3px;
+  border: none;
+}
+footer {
+  text-align: center;
+  margin: 28px 0;
+}
+dialog {
+  max-width: min(520px, 95vw);
+  padding: 28px;
+}
+dialog::backdrop {
+  background: #072e3966;
+}
+form button {
+  float: right;
+}
+dialog p,
+aside p {
+  margin: 16px 0;
+}
+@media (max-width: 900px) {
+  section {
+    grid-template-columns: 1fr;
+  }
+  #list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  }
+  .stat {
+    display: none;
+  }
+}
+@media (max-width: 570px) {
+  article,
+  aside {
+    padding: 12px;
+  }
+  nav {
+    gap: 8px;
+    font-size: 14px;
+  }
+  .tag {
+    font-size: 10px;
+    padding: 3px 6px;
+  }
+  .intro {
+    margin: 20px 0;
+  }
+  canvas {
+    height: 330px;
+  }
+  #setting {
+    margin-left: 0;
+  }
+  #save {
+    margin-left: auto;
+  }
+  #tabs {
+    width: 100%;
+  }
+  #tabs button {
+    flex: 1;
+  }
+}
