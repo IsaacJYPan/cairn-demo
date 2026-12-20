@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <link rel="icon" href="/favicon.svg" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Cairn · Reference markers</title>
+  <link rel="stylesheet" href="style.css" />
+  <header>
+    <nav>
+      <strong
+        ><svg
+          width="31"
+          height="31"
+          viewBox="0 0 32 32"
+          fill="currentColor"
+          aria-hidden="true"
+        >
+          <rect x="2" y="22" width="28" height="7" rx="4" />
+          <rect x="5" y="13" width="20" height="7" rx="4" />
+          <rect x="13" y="4" width="12" height="7" rx="4" /></svg
+        >Cairn</strong
+      >
+      <a class="tag" href="/">Guided demo</a>
+      <button id="about">Methods</button>
+      <a href="https://github.com/IsaacJYPan/cairn-demo">GitHub</a>
+    </nav>
+  </header>
+  <main>
+    <div class="intro">
+      <div>
+        <small>10x Genomics &nbsp; / &nbsp; PBMC3k</small>
+        <h1>Human blood cells</h1>
+        <p>
+          Explore immune cell populations in a single donor’s blood. Select a
+          cluster to discover its markers.
+        </p>
+      </div>
+      <div class="stat" id="stat">Loading Seurat results…</div>
+    </div>
+    <section>
+      <article>
+        <div class="tools">
+          <div id="tabs">
+            <button id="clusters">Clusters</button
+            ><button id="features">Expression</button
+            ><button id="quality">QC</button>
+          </div>
+          <label id="setting"
+            >Resolution
+            <select id="res">
+              <option>0.2</option>
+              <option selected>0.5</option>
+              <option value="1">1.0</option>
+            </select></label
+          >
+          <button id="save" title="Download plot as PNG">PNG ↓</button>
+        </div>
+        <div id="details"></div>
+        <div id="plot">
+          <canvas aria-label="Interactive cell plot"></canvas>
+          <div hidden id="tip"></div>
+        </div>
+        <div id="caption"></div>
+      </article>
+      <aside>
+        <div class="row">
+          <h2 id="side"></h2>
+          <button id="reset">Reset</button>
+        </div>
+        <div id="list"></div>
+      </aside>
+    </section>
+    <article id="bottom">
+      <div class="row">
+        <h2 id="title"></h2>
+        <button id="csv">Export CSV ↓</button>
+      </div>
+      <p id="note"></p>
+      <div class="scroll">
+        <table>
+          <thead></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </article>
+    <footer>
+      Precomputed with Seurat 5.2.1 &nbsp; · &nbsp;
+      <a
+        href="https://www.10xgenomics.com/datasets/3-k-pbm-cs-from-a-healthy-donor-1-standard-1-1-0"
+        >10x Genomics PBMC3k</a
+      >
+      &nbsp; · &nbsp;
+      <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>
+    </footer>
+  </main>
+  <dialog>
+    <form method="dialog"><button>Close ×</button></form>
+    <h2>Analysis methods</h2>
+    <p>
+      We started with 2,700 peripheral blood mononuclear cells from one healthy
+      donor. Genes had to appear in at least three cells. We retained cells with
+      201–2,499 detected genes and under 5% mitochondrial counts.
+    </p>
+    <p>
+      Seurat log-normalized counts to 10,000 per cell and scaled 2,000 variable
+      genes for PCA. The first 10 PCs informed both UMAP and graph clustering.
+      Changing resolution switches between three saved partitions of the same
+      cells.
+    </p>
+    <p>
+      Markers compare each cluster to all remaining cells using a Wilcoxon test.
+      Explore expression to check how specific a marker is. Clusters are
+      exploratory and do not establish cell identities.
+    </p>
+    <a
+      href="https://github.com/IsaacJYPan/cairn-demo/blob/main/analysis/build.R"
+      >Read the R analysis</a
+    >
+  </dialog>
+  <script type="module" src="app.js"></script>
+</html>

@@ -1,48 +1,61 @@
-# Cairn · PBMC3k explorer
+# Cairn · PBMC3k analysis
 
-Explore how clustering resolution changes the groups you see in human blood cells. This standalone demo of Cairn uses Seurat results from 2,700 cells. It runs in the browser with no sign-in, uploads or server-side R process.
+Explore 2,700 human peripheral blood mononuclear cells with Seurat. This standalone portfolio demo follows Cairn’s guided analysis interface, from quality control to gene expression.
 
-![Cairn showing PBMC3k clusters on a UMAP and their top marker genes](preview.png)
+![Cairn clustering and UMAP](embedding.png)
 
-## Try a two-minute analysis
+## Try the workflow
 
-1. Open **QC**. Of 2,700 input cells, 2,638 pass the gene count and mitochondrial filters. Hover over points to inspect the counts.
-2. Open **Clusters**. Switch resolution from 0.2 to 1.0. The same cells stay in place while the graph partition changes from 7 to 11 groups.
-3. Open **Expression** and look at MS4A1, a B-cell marker. Compare its distribution with CD79A, then CD3D. The table ranks groups by mean log-normalized expression, including zeros.
-4. Select a cluster to see its top positive markers. Choose a gene to map it back onto the embedding. Download the current plot as PNG or the displayed table as CSV.
+1. **Quality control** — Compare the distributions and scatter plot. At the default 5% mitochondrial cutoff, 2,638 cells pass all filters. Try 3% and inspect the new count.
+2. **Normalization and PCA** — Check where the standard deviations begin to flatten on the elbow plot. Review the genes with large positive and negative loadings.
+3. **Clustering and UMAP** — Switch resolutions, select a cluster and compare MS4A1 with CD79A and CD3D. The table shows the fraction of cells expressing a gene and the mean log-normalized value, including zeros.
 
-This is an exploratory analysis of one donor. Marker expression can suggest cell identities. It does not establish a diagnosis or a population-level difference.
+The [reference explorer](public/reference.html) adds differential-expression tables, 99 genes and CSV exports for a separate, fixed analysis. These markers describe the reference clusters only. One donor cannot establish differences across donors.
 
-## How it works
+![Cairn quality control](preview.png)
 
-[Seurat analysis](analysis/build.R) → [compact data file](public/pbmc.json) → [browser explorer](public/app.js)
+## Two ways to explore
 
-R performs normalization, dimensionality reduction, clustering and marker tests ahead of time. The browser draws the embedding on Canvas, filters selections and computes expression summaries locally. All three resolutions share one UMAP. The explorer ships a curated expression panel plus the reported markers. It cannot recompute the graph or change QC cutoffs.
+| | Guided demo | Run Seurat in browser |
+|---|---|---|
+| Computation | Nine saved Seurat 5.2.1 runs | R and Seurat in a webR worker |
+| Controls | Three mitochondrial cutoffs and three resolutions | QC, normalization, variable features, PCA, neighbors, resolution and UMAP distance |
+| Startup | Opens with the original QC distributions | Downloads WebAssembly and R packages when you apply QC |
+| Storage | Bundled results, optionally cached in Neon | Analysis objects stay in browser memory until reset or reload |
 
-This repository contains the standalone demo. The full Cairn application is maintained separately.
+Browser mode is experimental. A Chromium test with webR 0.6.1, R 4.6.0 and Seurat 5.6.0 took about three minutes from a cold start through UMAP. The default pipeline retained 2,638 cells and found nine clusters. Use a recent desktop browser, a reliable connection and several minutes for the first run. The package repository at [r-wasm.org](https://repo.r-wasm.org/) must be reachable. Results can differ across Seurat versions and platforms. The server never executes user-supplied R.
 
 ## Run locally
 
-With Node.js 22+ and Python 3, run the following from the repository root.
+Use Node.js 22 or 24. No local R installation or database is required to use either view.
 
 ```sh
-node --test
-python3 -m http.server 8080 --directory public
+npm ci
+npm test
+npm start
 ```
 
-Open [localhost:8080](http://localhost:8080). The checked-in results are ready to use.
-
-## Reproduce the results
-
-Install Seurat, jsonlite and digest in R. See [session information](analysis/session.txt) for the versions used. Run `Rscript analysis/build.R` from the repository root, then `node --test`. The script downloads and verifies the source archive and replaces the results and session files. Numerical results can vary with library versions and platforms.
-
-- Retain genes detected in at least three cells. Keep cells with more than 200 and fewer than 2,500 detected genes and under 5% mitochondrial counts.
-- Log-normalize to 10,000 counts per cell. Use 2,000 variable features for scaling and PCA, and PCs 1–10 for neighbors and UMAP.
-- Run Louvain clustering at resolutions 0.2, 0.5 and 1.0. Test each cluster against the remaining cells with Seurat’s Wilcoxon test (minimum detection fraction 0.25, log₂ fold-change threshold 0.25). Report up to eight positive markers per cluster by descending average log₂ fold change with Bonferroni-adjusted P < 0.05.
+Open [the guided demo](http://localhost:3000/) or [browser mode](http://localhost:3000/?compute=browser). The Express service serves frontend assets and exposes a read-only endpoint for the nine presets. It accepts no uploads.
+With Playwright for Python and Chromium installed, run `python tests/browser.py` for the guided workflow. Add `--live` to download the R packages and exercise the browser analysis.
 
 ## Deploy on Render
 
-In the Render dashboard choose **New → Blueprint**, connect this repository and apply [render.yaml](render.yaml). The static site runs the data checks and serves only `public/`. No database, credentials or persistent disk are required. Add the resulting site URL to the GitHub repository’s **About** section.
+Use **New → Blueprint** with [render.yaml](render.yaml). The Blueprint requests a free Node web service. Free services can sleep when idle. For Neon, supply the pooled connection URL with TLS as the server-only `DATABASE_URL` secret. Use a dedicated database or branch with permission to create the `cairn_presets` table. The cache holds only public Seurat results. Without the secret, or if the database is unavailable, the server reads the bundled files directly. To omit Neon entirely, remove the optional environment variable section before applying the Blueprint.
+
+## Reproduce the data
+
+With Seurat, digest and jsonlite installed in R, run the following from the repository root.
+
+```sh
+Rscript analysis/prepare.R
+Rscript analysis/presets.R
+Rscript analysis/build.R
+npm test
+```
+
+[Preparation](analysis/prepare.R) verifies the 10x archive and creates the input object. [Saved runs](analysis/live.R) and [browser R](public/browser.R) both use strict QC thresholds, log-normalization, scaled variable features, PCA, graph clustering and UMAP. The default settings use 2,000 variable features, PCs 1–10 and resolution 0.5. Reapplying QC starts from the original counts and clears downstream results.
+
+The [reference workflow](analysis/build.R) compares each cluster against all other cells using Wilcoxon tests and reports up to eight positive markers per cluster by log₂ fold change with Bonferroni-adjusted P < 0.05. See [native R versions](analysis/session.txt).
 
 ## Credits
 

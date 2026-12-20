@@ -1,6 +1,11 @@
 services:
   - type: web
     name: cairn-demo
-    runtime: static
-    buildCommand: node --test
-    staticPublishPath: ./public
+    runtime: node
+    plan: free
+    buildCommand: npm ci && npm test
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL
+        sync: false

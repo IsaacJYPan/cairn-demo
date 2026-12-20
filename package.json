@@ -1,0 +1,16 @@
+{
+  "name": "cairn-demo",
+  "private": true,
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@fontsource/public-sans": "^5.3.1",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.6",
+    "pg": "^8.23.1",
+    "plotly.js-dist-min": "^4.3.1",
+    "webr": "0.6.1"
+  }
+}

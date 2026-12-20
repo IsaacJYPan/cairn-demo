@@ -1,0 +1,18 @@
+library(Seurat)
+library(jsonlite)
+set.seed(42)
+url <- paste0("https://cf.10xgenomics.com/samples/cell-exp/1.1.0/",
+              "pbmc3k/pbmc3k_filtered_gene_bc_matrices.tar.gz")
+archive <- tempfile()
+download.file(url, archive, mode = "wb")
+stopifnot(digest::digest(file = archive, algo = "sha256") ==
+  "847d6ebd9a1ec9a768f2be7e40ca42cbfe75ebeb6d76a4c24167041699dc28b5")
+untar(archive, exdir = tempdir())
+counts <- Read10X(file.path(tempdir(), "filtered_gene_bc_matrices/hg19"))
+obj <- CreateSeuratObject(counts, min.cells = 3, min.features = 200)
+stopifnot(ncol(obj) == 2700)
+obj$mt <- PercentageFeatureSet(obj, pattern = "^MT-")
+qc <- data.frame(genes = obj$nFeature_RNA, umi = obj$nCount_RNA, mt = obj$mt)
+saveRDS(obj,"input.rds",compress=FALSE)
+write_json(list(qc=qc, genes=nrow(obj)), "public/input.json", auto_unbox=TRUE,digits=NA)
+saveRDS(obj,"public/pbmc.rds.gz",compress="gzip")

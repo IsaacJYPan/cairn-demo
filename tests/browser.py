@@ -1,0 +1,42 @@
+"""Run with a local server and Playwright Chromium. --live downloads R packages."""
+import argparse
+from playwright.sync_api import sync_playwright
+
+parser = argparse.ArgumentParser()
+parser.add_argument("--live", action="store_true")
+parser.add_argument("--url", default="http://localhost:3000")
+parser.add_argument("--chromium", help="Optional system Chromium executable")
+args = parser.parse_args()
+
+with sync_playwright() as pw:
+    browser = pw.chromium.launch(executable_path=args.chromium)
+    page = browser.new_page()
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.goto(args.url.rstrip("/") + ("/?compute=browser" if args.live else "/"))
+    page.wait_for_selector(".preview")
+    assert "2,638" in page.locator(".preview").inner_text()
+    page.get_by_text("Scatter", exact=True).click()
+    page.get_by_text("Distributions", exact=True).click()
+    for step in range(3):
+        page.click("button[type=submit]")
+        page.wait_for_function(
+            """() => document.querySelector("#message").textContent.endsWith("complete.")
+            || document.querySelector("#message.error")""",
+            timeout=600000 if args.live else 30000,
+        )
+        status = page.locator("#message").inner_text()
+        assert status.endswith("complete."), status
+        print(status, flush=True)
+        if step < 2:
+            page.click("#next")
+    assert "2,638" in page.locator("#stats").inner_text()
+    page.get_by_text("MS4A1", exact=True).click()
+    assert page.locator("table tr").count() > 1
+    page.click("#reset")
+    page.wait_for_selector(".preview")
+    page.set_viewport_size({"width": 375, "height": 810})
+    page.wait_for_timeout(500)
+    assert page.evaluate("document.body.scrollWidth <= innerWidth")
+    assert not errors, errors
+    browser.close()

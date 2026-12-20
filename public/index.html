@@ -1,120 +1,70 @@
 <!doctype html>
 <html lang="en">
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Cairn · PBMC3k explorer</title>
-  <link rel="stylesheet" href="style.css" />
+  <link rel="icon" href="/favicon.svg" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Cairn Demo · PBMC3k analysis</title>
+  <link rel="stylesheet" href="guided.css" />
   <header>
-    <nav>
-      <strong
-        ><svg
-          width="31"
-          height="31"
-          viewBox="0 0 32 32"
-          fill="currentColor"
-          aria-hidden="true"
-        >
-          <rect x="2" y="22" width="28" height="7" rx="4" />
-          <rect x="5" y="13" width="20" height="7" rx="4" />
-          <rect x="13" y="4" width="12" height="7" rx="4" /></svg
-        >Cairn</strong
+    <div class="brand">
+      <svg
+        viewBox="0 0 24 24"
+        width="24"
+        stroke="#1d5fd1"
+        stroke-width="2"
+        fill="none"
+        stroke-linecap="round"
       >
-      <span class="tag">Interactive demo</span>
-      <button id="about">Methods</button>
-      <a href="https://github.com/IsaacJYPan/cairn-demo">GitHub</a>
-    </nav>
+        <path
+          d="M2 15C7 15 9 21 9 22M15 2C15 12 2 12 2 22M22 2C22 12 9 12 9 22M15 2C15 7 20 9 22 9M5 17l2 2m2-7 3 3m0-6 3 3m2-7 2 2"
+        /></svg
+      >Cairn <span>Demo</span>
+    </div>
+    <span>Single-cell RNA analysis</span>
   </header>
   <main>
-    <div class="intro">
+    <section class="intro">
       <div>
-        <small>10x Genomics &nbsp; / &nbsp; PBMC3k</small>
-        <h1>Human blood cells</h1>
-        <p>
-          Explore immune cell populations in a single donor’s blood. Select a
-          cluster to discover its markers.
-        </p>
+        <h1>PBMC3k analysis</h1>
+        10x Genomics · Human peripheral blood mononuclear cells · One sample
       </div>
-      <div class="stat" id="stat">Loading Seurat results…</div>
-    </div>
-    <section>
-      <article>
-        <div class="tools">
-          <div id="tabs">
-            <button id="clusters">Clusters</button
-            ><button id="features">Expression</button
-            ><button id="quality">QC</button>
-          </div>
-          <label id="setting"
-            >Resolution
-            <select id="res">
-              <option>0.2</option>
-              <option selected>0.5</option>
-              <option value="1">1.0</option>
-            </select></label
-          >
-          <button id="save" title="Download plot as PNG">PNG ↓</button>
-        </div>
-        <div id="details"></div>
-        <div id="plot">
-          <canvas aria-label="Interactive cell plot"></canvas>
-          <div hidden id="tip"></div>
-        </div>
-        <div id="caption"></div>
-      </article>
-      <aside>
-        <div class="row">
-          <h2 id="side"></h2>
-          <button id="reset">Reset</button>
-        </div>
-        <div id="list"></div>
-      </aside>
+      <button id="reset">↺ &nbsp; Reset analysis</button>
     </section>
-    <article id="bottom">
-      <div class="row">
-        <h2 id="title"></h2>
-        <button id="csv">Export CSV ↓</button>
-      </div>
-      <p id="note"></p>
-      <div class="scroll">
-        <table>
-          <thead></thead>
-          <tbody></tbody>
-        </table>
-      </div>
-    </article>
-    <footer>
-      Precomputed with Seurat 5.2.1 &nbsp; · &nbsp;
+    <div class="info">
+      ⓘ &nbsp; This demo runs Seurat on public data. Uploads, custom R,
+      collaboration and advanced workflows are disabled.
+    </div>
+    <div id="stats"></div>
+    <nav aria-label="Analysis steps"></nav>
+    <div role="status" id="message">Loading counts and QC metrics…</div>
+    <section class="workspace">
+      <form></form>
+      <div id="output"></div>
+    </section>
+    <details>
+      <summary>Methods and data</summary>
+      <p>
+        PBMC3k includes 2,700 cells from one healthy donor. Genes detected in
+        fewer than three cells were excluded. QC applies strict thresholds to
+        the original input. PCA uses scaled variable features. Louvain
+        clustering and UMAP use the selected principal components. Results for
+        saved runs can be cached in PostgreSQL. Browser mode uses webR locally.
+        Reset clears your view.
+      </p>
       <a
         href="https://www.10xgenomics.com/datasets/3-k-pbm-cs-from-a-healthy-donor-1-standard-1-1-0"
         >10x Genomics PBMC3k</a
       >
-      &nbsp; · &nbsp;
-      <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>
+      · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> ·
+      <a href="https://github.com/IsaacJYPan/cairn-demo">Source code</a>
+    </details>
+    <footer>
+      <a href="reference.html"
+        >Explore precomputed markers and expression for the reference analysis
+        →</a
+      >
     </footer>
   </main>
-  <dialog>
-    <form method="dialog"><button>Close ×</button></form>
-    <h2>Analysis methods</h2>
-    <p>
-      We started with 2,700 peripheral blood mononuclear cells from one healthy
-      donor. Genes had to appear in at least three cells. We retained cells with
-      201–2,499 detected genes and under 5% mitochondrial counts.
-    </p>
-    <p>
-      Seurat log-normalized counts to 10,000 per cell and scaled 2,000 variable
-      genes for PCA. The first 10 PCs informed both UMAP and graph clustering.
-      Changing resolution switches between three saved partitions of the same
-      cells.
-    </p>
-    <p>
-      Markers compare each cluster to all remaining cells using a Wilcoxon test.
-      Explore expression to check how specific a marker is. Clusters are
-      exploratory and do not establish cell identities.
-    </p>
-    <a
-      href="https://github.com/IsaacJYPan/cairn-demo/blob/main/analysis/build.R"
-      >Read the R analysis</a
-    >
-  </dialog>
-  <script type="module" src="app.js"></script>
+  <script src="/plotly.js"></script>
+  <script type="module" src="guided.js"></script>
 </html>
